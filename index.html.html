@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة جداول الحصص والتدريب - OFPPT</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        :root {
+            /* OFPPT Inspired Colors */
+            --primary-color: #007a8f; /* Teal/Dark Cyan */
+            --primary-hover: #006070;
+            --accent-color: #ff9900; /* Orange */
+            --secondary-color: #f0f4f7;
+            --card-bg: #ffffff;
+            --text-color: #333;
+            --light-text-color: #666;
+            --border-color: #e0e0e0;
+            --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --success-color: #28a745;
+            --error-color: #dc3545;
+            --warning-color: #ffc107;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            text-align: right;
+        }
+
+        .container {
+            max-width: 1400px; /* Wider container */
+            margin: 0 auto;
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: var(--box-shadow);
+            padding: 30px;
+        }
+        
+        /* New Header/Branding Style */
+        .branding-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid var(--accent-color);
+            padding-bottom: 15px;
+        }
+        .branding-header h1 {
+            color: var(--primary-color);
+            font-size: 2.2em;
+            margin: 5px 0;
+            padding: 0;
+            border: none;
+        }
+        .branding-header h2 {
+            color: #555;
+            font-size: 1.1em;
+            margin: 3px 0;
+            padding: 0;
+            border: none;
+        }
+        .ofppt-logo-text {
+            font-weight: bold;
+            color: var(--accent-color);
+            font-size: 1.5em;
+        }
+        #ofppt-logo {
+            height: 60px; 
+            margin-bottom: 10px;
+            max-width: 100%;
+        }
+
+        h1, h2, h3 {
+            color: var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .page-content {
+            display: none;
+        }
+
+        .page-content.active {
+            display: block;
+        }
+
+        .button, button {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+        }
+
+        .button:hover, button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* Timetable Styling */
+        .timetable {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px; /* Increased minimum width */
+            table-layout: fixed;
+        }
+
+        .timetable th, .timetable td {
+            border: 1px solid var(--border-color);
+            padding: 6px;
+            text-align: center;
+            vertical-align: top;
+            font-size: 0.8em;
+            height: 90px;
+        }
+
+        .timetable th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: bold;
+        }
+        
+        .timetable-cell-content {
+            padding: 5px;
+            border-radius: 4px;
+            background-color: var(--secondary-color);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .module-name {
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 3px;
+            font-size: 1.0em;
+        }
+
+        .details {
+            font-size: 0.8em;
+            color: var(--light-text-color);
+            margin: 0;
+            line-height: 1.2;
+        }
+        
+        .module-stats {
+            margin-top: 5px;
+            font-size: 0.75em;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+        
+        .efm-indicator {
+            color: var(--error-color);
+            font-weight: bold;
+            margin-top: 2px;
+            font-size: 0.7em;
+        }
+        
+        /* General styles */
+        .form-group { margin-bottom: 15px; display: flex; flex-direction: column; align-items: flex-start; }
+        label { font-weight: bold; margin-bottom: 5px; }
+        input[type="text"], input[type="password"], select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; font-family: inherit; resize: vertical;}
+        .tabs { display: flex; border-bottom: 2px solid var(--border-color); margin-bottom: 20px; justify-content: flex-end; }
+        .tab-button { padding: 10px 15px; cursor: pointer; border: none; background-color: transparent; font-size: 1.1em; color: var(--light-text-color); transition: color 0.3s, border-bottom 0.3s; margin-right: 10px; }
+        .tab-button.active { color: var(--primary-color); border-bottom: 3px solid var(--primary-color); font-weight: bold; }
+        .tab-content.active { display: block; }
+        .tab-content { display: none; }
+        .admin-forms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .form-card { padding: 20px; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); }
+        .notification { position: fixed; top: 20px; right: 20px; padding: 15px 25px; border-radius: 8px; color: white; font-weight: bold; z-index: 1000; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); display: none; opacity: 0; transition: opacity 0.5s ease-in-out; }
+        .notification.show { display: block; opacity: 1; }
+        .notification.success { background-color: var(--success-color); }
+        .notification.error { background-color: var(--error-color); }
+        .announcement-card { background-color: #fff8e1; color: #333; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-right: 5px solid var(--accent-color); }
+        .announcement-card h4 { margin-top: 0; color: #856404; font-size: 1em; }
+        .announcement-list li { padding: 10px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .nav-back { display: inline-block; margin-bottom: 20px; color: var(--primary-color); text-decoration: none; font-weight: bold; }
+        .user-dashboard { background-color: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); }
+        .welcome-message { color: var(--primary-color); font-size: 1.8em; margin-top: 0; }
+        .import-feature-note { font-size: 0.9em; color: var(--light-text-color); margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="branding-header">
+        <img id="ofppt-logo" src="ofppt_logo.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" alt="شعار OFPPT" style="height: 60px; margin-bottom: 10px;">
+        <h2 class="ofppt-logo-text" style="display:block;">مكتب التكوين المهني وإنعاش الشغل - Office de la Formation Professionnelle et de la Promotion du Travail</h2>
+        <h1>المعهد المتخصص للتكنولوجيا التطبيقية عين عتيق</h1>
+        <h2>INSTITUT SPECIALISE DE TECHNOLOGIE APPLIQUEE AIN ATIQ</h2>
+    </div>
+
+    <div id="loginPage" class="page-content active">
+        <h2>نظام إدارة جداول الحصص</h2>
+        <p>لتسجيل الدخول كمتدرب، استخدم كود القسم وكلمة المرور الافتراضية '123' (مثال: GE101).</p>
+        <div class="form-group">
+            <label for="username">اسم المستخدم / كود القسم:</label>
+            <input type="text" id="username" placeholder="أدخل اسم المستخدم أو كود القسم">
+        </div>
+        <div class="form-group">
+            <label for="password">كلمة المرور:</label>
+            <input type="password" id="password" placeholder="أدخل كلمة المرور (افتراضية: 123)">
+        </div>
+        <button onclick="login()">دخول</button>
+        <p id="loginError" class="error-message" style="display:none;"></p>
+    </div>
+
+    <div id="adminDashboard" class="page-content">
+        <a href="#" class="nav-back" onclick="logout()">← تسجيل الخروج (المدير)</a>
+        <h2>لوحة تحكم المدير</h2>
+        
+        <div class="tabs">
+            <button class="tab-button active" onclick="showTab('adminUsers')">إدارة المستخدمين</button>
+            <button class="tab-button" onclick="showTab('adminTimetable')">إدارة الجداول</button>
+            <button class="tab-button" onclick="showTab('adminAnalysis')">تحليل الجداول 📊</button>
+            <button class="tab-button" onclick="showTab('adminAnnouncements')">إدارة الإعلانات</button>
+            <button class="tab-button" onclick="showTab('adminSections')">إدارة الأقسام</button>
+            <button class="tab-button" onclick="showTab('adminModules')">إدارة الوحدات</button>
+        </div>
+
+        <div id="adminUsers" class="tab-content active admin-forms-grid">
+            <div class="form-card">
+                <h3>إضافة مستخدم جديد (فردي)</h3>
+                <div class="form-group">
+                    <label for="newUsername">اسم المستخدم (بالأحرف اللاتينية):</label>
+                    <input type="text" id="newUsername">
+                </div>
+                <div class="form-group">
+                    <label for="newPassword">كلمة المرور:</label>
+                    <input type="password" id="newPassword" value="123">
+                </div>
+                <div class="form-group">
+                    <label for="newFullName">الاسم الكامل:</label>
+                    <input type="text" id="newFullName">
+                </div>
+                <div class="form-group">
+                    <label for="newUserRole">الدور:</label>
+                    <select id="newUserRole">
+                        <option value="admin">مدير</option>
+                        <option value="teacher">أستاذ</option>
+                        <option value="student">متدرب</option>
+                    </select>
+                </div>
+                <div class="form-group" id="newUserSectionGroup" style="display:none;">
+                    <label for="newUserSection">القسم (للمتدرب):</label>
+                    <select id="newUserSection"></select>
+                </div>
+                <button onclick="addUser()">إضافة المستخدم</button>
+            </div>
+
+            <div class="form-card">
+                <h3>**استيراد قائمة متدربين (جديد)**</h3>
+                <div class="form-group">
+                    <label for="importSection">القسم المستهدف:</label>
+                    <select id="importSection"></select>
+                </div>
+                <div class="form-group">
+                    <label for="studentListTextarea">الصق قائمة الأسماء (كل اسم في سطر):</label>
+                    <textarea id="studentListTextarea" rows="8" placeholder="مثال:&#10;محمد العبدي&#10;فاطمة الزهراء"></textarea>
+                    <p class="import-feature-note">سيتم إنشاء حساب لكل متدرب (كلمة المرور: 123). اسم المستخدم سيكون الاسم الأول + الاسم الأخير بدون مسافات.</p>
+                </div>
+                <button onclick="importStudents()">استيراد المتدربين</button>
+            </div>
+
+            <div class="form-card" style="grid-column: span 2;">
+                <h3>قائمة المستخدمين</h3>
+                <ul id="userList"></ul>
+            </div>
+        </div>
+        
+        <div id="adminAnnouncements" class="tab-content admin-forms-grid">
+            <div class="form-card">
+                <h3>إضافة إعلان جديد</h3>
+                <div class="form-group">
+                    <label for="announcementTitle">عنوان الإعلان (مثل: EFM - محاسبة):</label>
+                    <input type="text" id="announcementTitle">
+                </div>
+                <div class="form-group">
+                    <label for="announcementBody">نص الإعلان:</label>
+                    <textarea id="announcementBody" rows="4"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="announcementTarget">مستهدف الإعلان:</label>
+                    <select id="announcementTarget">
+                        <option value="all">الكل (أساتذة ومتدربين)</option>
+                        <optgroup label="الأقسام">
+                            </optgroup>
+                        <optgroup label="الأساتذة">
+                             </optgroup>
+                    </select>
+                </div>
+                <button onclick="addAnnouncement()">نشر الإعلان</button>
+            </div>
+            
+            <div class="form-card">
+                <h3>الإعلانات النشطة</h3>
+                <ul id="announcementList"></ul>
+            </div>
+        </div>
+        
+        <div id="adminSections" class="tab-content admin-forms-grid">
+            <div class="form-card">
+                <h3>إضافة قسم جديد</h3>
+                <div class="form-group">
+                    <label for="newSectionName">اسم القسم (كود القسم):</label>
+                    <input type="text" id="newSectionName" placeholder="مثال: GE101">
+                </div>
+                <button onclick="addSection()">إضافة القسم</button>
+            </div>
+            <div class="form-card">
+                <h3>قائمة الأقسام</h3>
+                <ul id="sectionList"></ul>
+            </div>
+        </div>
+
+        <div id="adminModules" class="tab-content admin-forms-grid">
+            <div class="form-card">
+                <h3>إضافة وحدة/مادة جديدة</h3>
+                <div class="form-group">
+                    <label for="newModuleName">اسم الوحدة:</label>
+                    <input type="text" id="newModuleName" placeholder="مثال: Java Programming">
+                </div>
+                <button onclick="addModule()">إضافة الوحدة</button>
+            </div>
+            <div class="form-card">
+                <h3>قائمة الوحدات</h3>
+                <ul id="moduleList"></ul>
+            </div>
+        </div>
+
+        <div id="adminTimetable" class="tab-content admin-forms-grid">
+            <div class="form-card">
+                <h3>تعيين حصة</h3>
+                <div class="form-group">
+                    <label for="timetableSection">القسم:</label>
+                    <select id="timetableSection"></select>
+                </div>
+                <div class="form-group">
+                    <label for="timetableModule">الوحدة/المادة:</label>
+                    <select id="timetableModule"></select>
+                </div>
+                <div class="form-group">
+                    <label for="timetableTeacher">الأستاذ:</label>
+                    <select id="timetableTeacher"></select>
+                </div>
+                <div class="form-group">
+                    <label for="timetableDay">اليوم:</label>
+                    <select id="timetableDay">
+                        <option value="الاثنين">الاثنين</option>
+                        <option value="الثلاثاء">الثلاثاء</option>
+                        <option value="الأربعاء">الأربعاء</option>
+                        <option value="الخميس">الخميس</option>
+                        <option value="الجمعة">الجمعة</option>
+                        <option value="السبت">السبت</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="timetableSession">الحصة:</label>
+                    <select id="timetableSession">
+                        <option value="1">الحصة 1 (8:30 - 10:50)</option>
+                        <option value="2">الحصة 2 (11:10 - 13:15)</option>
+                        <option value="3">الحصة 3 (13:30 - 15:50)</option>
+                        <option value="4">الحصة 4 (16:10 - 18:30)</option>
+                    </select>
+                </div>
+                 <div class="form-group">
+                    <label for="timetableRoom">القاعة:</label>
+                    <select id="timetableRoom"></select>
+                </div>
+                <button onclick="addTimetableEntry()">إضافة الحصة</button>
+                <button onclick="bulkDeleteTimetable()" style="background-color: var(--error-color); margin-top: 20px;">حذف جميع الحصص 🗑️</button>
+            </div>
+
+            <div class="form-card" style="grid-column: span 2;">
+                <h3>جدول الحصص العام</h3>
+                <div class="timetable-container">
+                    <table class="timetable">
+                        <thead>
+                            <tr>
+                                <th>اليوم</th>
+                                <th>الحصة 1 (8:30 - 10:50)</th>
+                                <th>الحصة 2 (11:10 - 13:15)</th>
+                                <th>الحصة 3 (13:30 - 15:50)</th>
+                                <th>الحصة 4 (16:10 - 18:30)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fullTimetableBody">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminAnalysis" class="tab-content admin-forms-grid">
+            <div class="form-card" style="grid-column: span 2;">
+                <h3>إحصائيات الساعات الأسبوعية للأساتذة</h3>
+                <p>يتم احتساب إجمالي الساعات بناءً على المدة الزمنية المحددة لكل حصة.</p>
+                <ul id="teacherHoursList" class="announcement-list"></ul>
+            </div>
+            <div class="form-card" style="grid-column: span 2;">
+                <h3>تحليل استخدام القاعات</h3>
+                <p>إحصائيات تفصيلية لاستخدام القاعات على مدار الأسبوع.</p>
+                <ul id="roomUsageList" class="announcement-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="teacherDashboard" class="page-content">
+        <a href="#" class="nav-back" onclick="logout()">← تسجيل الخروج</a>
+        <div class="user-dashboard">
+            <h2 class="welcome-message">أهلاً بك، <span id="teacherName"></span></h2>
+            
+            <div id="teacherAnnouncementsArea"></div>
+
+            <h3>جدول حصصك الأسبوعي
+                <button onclick="exportTeacherTimetableToPdf()" style="margin-right: 20px; padding: 8px 15px; background-color: var(--success-color); color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 0.9em;">
+                    تصدير PDF 💾
+                </button>
+            </h3>
+            <div id="teacherTimetableContent" class="timetable-container">
+                <table class="timetable">
+                    <thead>
+                        <tr>
+                            <th>اليوم</th>
+                            <th>الحصة 1 (8:30 - 10:50)</th>
+                            <th>الحصة 2 (11:10 - 13:15)</th>
+                            <th>الحصة 3 (13:30 - 15:50)</th>
+                            <th>الحصة 4 (16:10 - 18:30)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacherTimetableBody">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="studentDashboard" class="page-content">
+        <a href="#" class="nav-back" onclick="logout()">← تسجيل الخروج</a>
+        <div class="user-dashboard">
+            <h2 class="welcome-message">أهلاً بك، <span id="studentName"></span> (<span id="studentSection"></span>)</h2>
+            
+            <div id="studentAnnouncementsArea"></div>
+
+            <h3>جدول حصصك الأسبوعي
+                <button onclick="exportStudentTimetableToPdf()" style="margin-right: 20px; padding: 8px 15px; background-color: var(--success-color); color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 0.9em;">
+                    تصدير PDF 💾
+                </button>
+            </h3>
+            <div id="studentTimetableContent" class="timetable-container">
+                <table class="timetable">
+                    <thead>
+                        <tr>
+                            <th>اليوم</th>
+                            <th>الحصة 1 (8:30 - 10:50)</th>
+                            <th>الحصة 2 (11:10 - 13:15)</th>
+                            <th>الحصة 3 (13:30 - 15:50)</th>
+                            <th>الحصة 4 (16:10 - 18:30)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentTimetableBody">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div id="notification" class="notification"></div>
+
+</div>
+
+<script>
+    // ------------------- البيانات المستوردة والمحدثة بالكامل (الإصدار 5) -------------------
+    
+    // **مفتاح جديد لضمان إعادة تعيين البيانات وحل مشكلة الدخول**
+    const DATA_VERSION_KEY = 'timetable_system_data_v5'; 
+
+    const INSTITUTE_NAME = 'المعهد المتخصص للتكنولوجيا التطبيقية عين عتيق';
+    const INSTITUTE_NAME_FR = 'INSTITUT SPECIALISE DE TECHNOLOGIE APPLIQUEE AIN ATIQ';
+    
+    // بيانات تفصيلية مدمجة من ملف الوورد لتحديد خصائص كل وحدة لجميع السنوات والأقسام
+    const MODULE_DETAILS = [
+        // 1ère Année – Tronc Commun (GE101 – GE102 – GE103)
+        { name: 'Arabe', mht: '20 H', coef: 1, efm: false, teacher: 'AYADI RACHID', notes: 'S1' },
+        { name: 'Français', mht: '115 H', coef: 1, efm: false, teacher: 'DGHOUGI IBTISSAM', notes: 'S1' },
+        { name: 'Compétences comportementales', mht: '30 H', coef: 1, efm: false, teacher: 'DGHOUGI IBTISSAM', notes: 'S1' },
+        { name: 'Management des organisations', mht: '90 H', coef: 3, efm: true, teacher: 'EL GUSABI CHOAIB', notes: 'S1' },
+        { name: 'Comptabilité générale 1', mht: '120 H', coef: 3, efm: true, teacher: 'LAHLALI MOHAMED', notes: 'S1' },
+        { name: 'Droit fondamental', mht: '60 H', coef: 1, efm: false, teacher: 'LAKBIR MOUNTASSIR', notes: 'S1' },
+        { name: 'Métier et formation', mht: '30 H', coef: 1, efm: false, teacher: 'OUCHRIH BAHIJA', notes: 'S1' },
+        { name: 'Marketing fondamental', mht: '90 H', coef: 3, efm: true, teacher: 'AJLAOUI MOHAMED', notes: 'S2' },
+        { name: 'Culture et techniques avancées du numérique', mht: '40 H', coef: 1, efm: false, teacher: 'IDRISSI RACHID', notes: 'S2' },
+        { name: 'Statistique', mht: '80 H', coef: 1, efm: false, teacher: 'LAKBIR MOUNTASSIR', notes: 'S2' },
+        { name: 'Gestion électronique des données', mht: '40 H', coef: 1, efm: false, teacher: 'LAHLALI MOHAMED', notes: 'S2' },
+        { name: 'Écrits professionnels', mht: '60 H', coef: 1, efm: false, teacher: 'LAHLALI MOHAMED', notes: 'S2' },
+        { name: 'Logiciel de gestion commerciale, comptable', mht: '60 H', coef: 1, efm: false, teacher: 'LAHLALI MOHAMED', notes: 'S2' },
+        { name: 'Entrepreneuriat - PIE 1', mht: '72 H', coef: 1, efm: false, teacher: 'OUCHRIH BAHIJA', notes: 'S2' },
+        { name: 'Anglais technique', mht: '50 H', coef: 1, efm: false, teacher: 'SAIHE HICHAM', notes: 'S2' },
+        { name: 'Comptabilité générale 2', mht: '70 H', coef: 3, efm: true, teacher: 'TBAILI MOHAMED', notes: 'S2' },
+        
+        // 2ème Année – Comptabilité & Finance (GEOCF201 – GEOCF202)
+        { name: 'Français (CF-S3)', mht: '115 H', coef: 1, efm: false, teacher: 'DGHOUGI IBTISSAM', notes: 'S3' },
+        { name: 'Culture numérique (CF-S3)', mht: '30 H', coef: 1, efm: false, teacher: 'IDRISSI RACHID', notes: 'S3' },
+        { name: 'Analyse financière', mht: '90 H', coef: 3, efm: false, teacher: 'LAHLALI MOHAMED', notes: 'S3' },
+        { name: 'Contrôle de gestion – Comptabilité analytique (EFMR)', mht: '80 H', coef: 3, efm: true, teacher: 'LAHLALI MOHAMED', notes: 'S3' },
+        { name: 'Pratique de la Paie', mht: '60 H', coef: 1, efm: false, teacher: 'LAHLALI MOHAMED', notes: 'S3' },
+        { name: 'Contrôle de gestion – Budgets et Tableaux de bord', mht: '90 H', coef: 3, efm: false, teacher: 'TBAILI MOHAMED', notes: 'S3' },
+        { name: 'Droit des Affaires', mht: '60 H', coef: 1, efm: false, teacher: 'LAKBIR MOUNTASSIR', notes: 'S3' },
+        { name: 'Bureautique avancée', mht: '60 H', coef: 1, efm: false, teacher: 'IDRISSI RACHID', notes: 'S4' },
+        { name: 'Comptabilité approfondie (EFMR)', mht: '140 H', coef: 3, efm: true, teacher: 'LAHLALI MOHAMED', notes: 'S4' },
+        { name: 'Culture entrepreneuriale (CF-S4)', mht: '45 H', coef: 1, efm: false, teacher: 'OUCHRIH BAHIJA', notes: 'S4' },
+        { name: 'Anglais technique (CF-S4)', mht: '50 H', coef: 1, efm: false, teacher: 'SAIHE HICHAM', notes: 'S4' },
+        { name: 'Mathématiques financières', mht: '70 H', coef: 1, efm: false, teacher: 'TBAILI MOHAMED', notes: 'S4' },
+        { name: 'Fiscalité de l’entreprise (EFMR)', mht: '90 H', coef: 3, efm: true, teacher: 'TBAILI MOHAMED', notes: 'S4' },
+        
+        // 3ème Année – Comptabilité & Finance (GEOCF301)
+        { name: 'Français (CF-S5)', mht: '75 H', coef: 1, efm: false, teacher: 'DGHOUGI IBTISSAM', notes: 'S5' },
+        { name: 'Compétences comportementales (CF-S5)', mht: '20 H', coef: 1, efm: false, teacher: 'DGHOUGI IBTISSAM', notes: 'S5' },
+        { name: 'Stage en milieu professionnel', mht: 'STC', coef: 1, efm: false, teacher: 'LAKBIR MOUNTASSIR', notes: 'S5' },
+        { name: 'Normes comptables internationales', mht: '50 H', coef: 3, efm: false, teacher: 'NAIMA EL GOYE', notes: 'S5' },
+        { name: 'Logiciel gestion immobilisations & fiscalité', mht: '50 H', coef: 1, efm: false, teacher: 'LAKBIR MOUNTASSIR', notes: 'S5' },
+        { name: 'Audit comptable et financier (EFMR)', mht: '60 H', coef: 3, efm: true, teacher: 'NAIMA EL GOYE', notes: 'S5' },
+        { name: 'Anglais technique (CF-S5)', mht: '40 H', coef: 1, efm: false, teacher: 'SAIHE HICHAM', notes: 'S5' },
+        { name: 'Simulation de gestion d’entreprise', mht: '90 H', coef: 3, efm: false, teacher: 'NAIMA EL GOYE', notes: 'S5' },
+        
+        // 2ème Année – Commerce et Marketing (GEOCM201)
+        { name: 'Marketing digital', mht: '60 H', coef: 3, efm: false, teacher: 'AJLAOUI MOHAMED', notes: 'S3' },
+        { name: 'Techniques de vente et de négociation(EFMR)', mht: '80 H', coef: 3, efm: true, teacher: 'AJLAOUI MOHAMED', notes: 'S3' },
+        { name: 'Français (CM-S3)', mht: '115 H', coef: 1, efm: false, teacher: 'DGHOUGI IBTISSAM', notes: 'S3' },
+        { name: 'Compétences comportementales (CM-S3)', mht: '30 H', coef: 1, efm: false, teacher: 'DGHOUGI IBTISSAM', notes: 'S3' },
+        { name: 'Marketing général', mht: '80 H', coef: 3, efm: false, teacher: 'EL GUSABI CHOAIB', notes: 'S3' },
+        { name: 'Commerce', mht: '60 H', coef: 1, efm: false, teacher: 'EL GUSABI CHOAIB', notes: 'S3' },
+        { name: 'Culture numérique (CM-S3)', mht: '30 H', coef: 1, efm: false, teacher: 'IDRISSI RACHID', notes: 'S3' },
+        { name: 'Droit commercial', mht: '60 H', coef: 1, efm: false, teacher: 'LAKBIR MOUNTASSIR', notes: 'S3' },
+        { name: 'Entrepreneuriat – PIE 2', mht: '30 H', coef: 1, efm: false, teacher: 'OUCHRIH BAHIJA', notes: 'S3' },
+        { name: 'Merchandising', mht: '60 H', coef: 3, efm: false, teacher: 'AJLAOUI MOHAMED', notes: 'S4' },
+        { name: 'Marketing international (EFMR)', mht: '60 H', coef: 3, efm: true, teacher: 'AJLAOUI MOHAMED', notes: 'S4' },
+        { name: 'Management de la force de vente (EFMR)', mht: '40 H', coef: 3, efm: true, teacher: 'EL GUSABI CHOAIB', notes: 'S4' },
+        { name: 'Trade marketing', mht: '40 H', coef: 1, efm: false, teacher: 'EL GUSABI CHOAIB', notes: 'S4' },
+        { name: 'Logiciel Sphinx', mht: '40 H', coef: 1, efm: false, teacher: 'IDRISSI RACHID', notes: 'S4' },
+        { name: 'Bureautique', mht: '60 H', coef: 1, efm: false, teacher: 'IDRISSI RACHID', notes: 'S4' },
+        { name: 'Gestion des approvisionnements', mht: '60 H', coef: 1, efm: false, teacher: 'LAKBIR MOUNTASSIR', notes: 'S4' },
+        { name: 'Culture entrepreneuriale (CM-S4)', mht: '45 H', coef: 1, efm: false, teacher: 'OUCHRIH BAHIJA', notes: 'S4' },
+        { name: 'Anglais technique (CM-S4)', mht: '50 H', coef: 1, efm: false, teacher: 'SAIHE HICHAM', notes: 'S4' },
+        
+        // 3ème Année – Commerce et Marketing (GEOCM301)
+        { name: 'Management de la relation client', mht: '60 H', coef: 3, efm: false, teacher: 'AJLAOUI MOHAMED', notes: 'S5' },
+        { name: 'Simulation d’entreprise (CM-S5)', mht: '90 H', coef: 3, efm: false, teacher: 'AJLAOUI MOHAMED', notes: 'S5' },
+        { name: 'Techniques du commerce international', mht: '60 H', coef: 3, efm: false, teacher: 'EL GUSABI CHOAIB', notes: 'S5' },
+        { name: 'Gestion de projet – Tableau de bord', mht: '40 H', coef: 1, efm: false, teacher: 'EL GUSABI CHOAIB', notes: 'S5' },
+        { name: 'Stage de fin de formation', mht: 'STC', coef: 1, efm: false, teacher: 'EL GUSABI CHOAIB/ AJLAOUI MOHAMED', notes: 'S5' },
+    ];
+
+    // قائمة القاعات المحددة من طرف المستخدم
+    const ROOMS = [
+        'SALLE 01', 'SALLE 02', 'SALLE 03', 'SALLE 04', 
+        'SALLE INFO', 'SALLE PIE', 'SALLE AT MA', 
+        'SALEE REST', 'SALEE AT CUIS 1', 'AT CUIS 2', 'AT P'
+    ];
+    
+    // مدد الحصص بالدقائق لحساب إجمالي الساعات للأساتذة
+    const SESSION_DURATIONS = {
+        '1': 140, // 8:30 - 10:50 (2h 20m)
+        '2': 125, // 11:10 - 13:15 (2h 5m)
+        '3': 140, // 13:30 - 15:50 (2h 20m)
+        '4': 140  // 16:10 - 18:30 (2h 20m)
+    };
+
+
+    // الأقسام المستوردة
+    const IMPORTED_SECTIONS = [
+        'GE101', 'GE102', 'GE103', // 1ère Année
+        'GEOCF201', 'GEOCF202', 'GEOCF301', // Comptabilité & Finance
+        'GEOCM201', 'GEOCM301' // Commerce & Marketing
+    ];
+    
+    // الأساتذة المستوردون (كلهم مضافون افتراضياً بناءً على طلبك)
+    const IMPORTED_TEACHERS = [
+        'AYADI RACHID', 'DGHOUGI IBTISSAM', 'EL GUSABI CHOAIB', 'LAHLALI MOHAMED',
+        'LAKBIR MOUNTASSIR', 'OUCHRIH BAHIJA', 'AJLAOUI MOHAMED', 'IDRISSI RACHID',
+        'SAIHE HICHAM', 'TBAILI MOHAMED', 'NAIMA EL GOYE', 'EL GUSABI CHOAIB/ AJLAOUI MOHAMED'
+    ];
+
+    // الوحدات المستوردة
+    const IMPORTED_MODULES = MODULE_DETAILS.map(m => m.name);
+
+
+    // دالة للبحث عن تفاصيل الوحدة
+    function getModuleDetails(moduleName) {
+        return MODULE_DETAILS.find(m => m.name === moduleName) || { name: moduleName, mht: 'غير محدد', coef: 'غير محدد', efm: false };
+    }
+
+
+    // دالة لاستيراد البيانات الافتراضية إذا لم تكن موجودة في Local Storage
+    function initializeData() {
+        const storedVersion = localStorage.getItem('DATA_VERSION');
+
+        // إذا كان الإصدار المخزن يختلف عن الإصدار الحالي (v5)، أو لم يكن موجوداً، قم بمسح جميع البيانات المخزنة محلياً
+        if (storedVersion !== DATA_VERSION_KEY) {
+            localStorage.clear();
+            localStorage.setItem('DATA_VERSION', DATA_VERSION_KEY);
+            console.log('Data reset due to new version (v5).');
+        }
+
+        const storedData = localStorage.getItem(DATA_VERSION_KEY); 
+        if (storedData) {
+            return JSON.parse(storedData);
+        }
+
+        let initialData = {
+            sections: IMPORTED_SECTIONS,
+            modules: IMPORTED_MODULES,
+            timetables: [
+                // أمثلة لتعيين حصص افتراضية
+                { day: 'الاثنين', session: 1, section: 'GE101', module: 'Comptabilité générale 1', teacher: 'LAHLALI MOHAMED', room: 'SALLE 01' },
+                { day: 'الثلاثاء', session: 2, section: 'GEOCM201', module: 'Marketing digital', teacher: 'AJLAOUI MOHAMED', room: 'SALLE 02' },
+                { day: 'الأربعاء', session: 3, section: 'GEOCF201', module: 'Analyse financière', teacher: 'LAHLALI MOHAMED', room: 'SALLE 03' },
+                { day: 'السبت', session: 4, section: 'GEOCF301', module: 'Audit comptable et financier (EFMR)', teacher: 'NAIMA EL GOYE', room: 'SALLE 04' }, 
+            ],
+            announcements: [ 
+                { title: "إعلان مهم: اختبار إقليمي (EFM)", body: "سيتم إجراء الاختبار الإقليمي النهائي لوحدة (Comptabilité générale 1) يوم 2026/01/15.", target: 'section:GE101', date: new Date().toLocaleDateString('ar-EG') },
+                { title: "رسالة ترحيب من الإدارة", body: "أهلاً وسهلاً بالجميع! نتمنى لكم سنة تدريب موفقة.", target: 'all', date: new Date().toLocaleDateString('ar-EG') }
+            ],
+        };
+        
+        // إضافة مستخدمي المدير والأساتذة
+        initialData.users = [
+            { username: 'admin', password: 'admin', role: 'admin', fullName: 'المدير العام للمعهد' },
+        ];
+        IMPORTED_TEACHERS.forEach(t => {
+            // تحويل الاسم إلى اسم مستخدم بأحرف صغيرة وبدون مسافات
+            const username = t.toLowerCase().replace(/[\s\/\.]/g, '');
+            initialData.users.push({ username: username, password: '123', role: 'teacher', fullName: t });
+        });
+        
+        // إضافة مستخدمين افتراضيين لكل قسم
+        IMPORTED_SECTIONS.forEach((s) => {
+             // إنشاء حساب طالب افتراضي لكل قسم لتسهيل الدخول كطالب لاختبار الواجهة
+            initialData.users.push({ username: s.toLowerCase(), password: '123', role: 'student', fullName: `متدرب افتراضي (${s})`, section: s });
+        });
+
+
+        return initialData;
+    }
+
+    let data = initializeData();
+    const daysOfWeek = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']; 
+    let currentUser = null;
+    
+    // الدوال المساعدة للوصول إلى العناصر
+    const getElement = id => document.getElementById(id);
+
+    function saveData() {
+        // حفظ البيانات باستخدام مفتاح الإصدار الجديد
+        localStorage.setItem(DATA_VERSION_KEY, JSON.stringify(data));
+    }
+    
+    function getCurrentWeekNumber() {
+        const today = new Date();
+        const firstDayOfYear = new Date(today.getFullYear(), 0, 1);
+        const pastDays = (today - firstDayOfYear) / 86400000;
+        return Math.ceil((pastDays + firstDayOfYear.getDay() + 1) / 7);
+    }
+    
+    function showNotification(message, type) { 
+        const notification = getElement('notification');
+        notification.textContent = message;
+        notification.className = `notification show ${type}`;
+        setTimeout(() => {
+            notification.classList.remove('show');
+        }, 3000);
+    }
+    
+    function navigateTo(pageId) { 
+        document.querySelectorAll('.page-content').forEach(page => {
+            page.classList.remove('active');
+        });
+        getElement(pageId).classList.add('active');
+    }
+
+    function login() { 
+        const username = getElement('username').value.trim();
+        const password = getElement('password').value;
+        const loginError = getElement('loginError');
+        
+        // البحث عن المستخدم (يقارن بالاسم المصغر أو كود القسم)
+        const user = data.users.find(u => 
+            u.username.toLowerCase() === username.toLowerCase() || 
+            (u.role === 'student' && u.section && u.section.toLowerCase() === username.toLowerCase()) 
+        );
+
+        if (user && user.password === password) {
+            currentUser = user;
+            loginError.style.display = 'none';
+            getElement('username').value = '';
+            getElement('password').value = '';
+            
+            if (user.role === 'admin') {
+                navigateTo('adminDashboard');
+                showTab('adminUsers');
+            } else if (user.role === 'teacher') {
+                getElement('teacherName').textContent = user.fullName;
+                renderTeacherDashboard(user);
+                navigateTo('teacherDashboard');
+            } else if (user.role === 'student') {
+                getElement('studentName').textContent = user.fullName;
+                getElement('studentSection').textContent = user.section;
+                renderStudentDashboard(user);
+                navigateTo('studentDashboard');
+            }
+            showNotification(`مرحباً بك، ${user.fullName}`, 'success');
+        } else {
+            loginError.textContent = 'اسم المستخدم/كود القسم أو كلمة المرور غير صحيح. تأكد من إدخال كود القسم بالأحرف الكبيرة أو اسم الأستاذ بالكامل دون مسافات.';
+            loginError.style.display = 'block';
+        }
+    }
+    function logout() { 
+        currentUser = null; 
+        navigateTo('loginPage'); 
+        showNotification('تم تسجيل الخروج بنجاح.', 'success'); 
+    }
+    
+    function showTab(tabId) { 
+        document.querySelectorAll('.tab-content').forEach(content => { content.classList.remove('active'); });
+        document.querySelectorAll('.tab-button').forEach(button => { button.classList.remove('active'); });
+        getElement(tabId).classList.add('active');
+        document.querySelector(`.tab-button[onclick="showTab('${tabId}')"]`).classList.add('active');
+        if (tabId === 'adminUsers') renderUsers();
+        if (tabId === 'adminSections') renderSections();
+        if (tabId === 'adminModules') renderModules();
+        if (tabId === 'adminTimetable') renderTimetable();
+        if (tabId === 'adminAnalysis') renderAdminAnalysis();
+        if (tabId === 'adminAnnouncements') renderAdminAnnouncements();
+        updateSelects(); // تحديث القوائم المنسدلة عند تغيير التبويب
+    }
+
+    // ------------------- وظائف إدارة المستخدمين -------------------
+
+    function importStudents() {
+        const studentListTextarea = getElement('studentListTextarea');
+        const sectionCode = getElement('importSection').value;
+        const names = studentListTextarea.value.trim().split('\n').map(name => name.trim()).filter(name => name.length > 0);
+        let importedCount = 0;
+
+        if (!sectionCode) {
+            showNotification('الرجاء اختيار القسم المستهدف.', 'error');
+            return;
+        }
+
+        if (names.length === 0) {
+            showNotification('الرجاء إدخال قائمة الأسماء.', 'error');
+            return;
+        }
+
+        names.forEach((fullName) => {
+            const cleanName = fullName.toLowerCase().replace(/[\s\/\.]/g, '');
+            // التأكد من عدم وجود اسم مستخدم مكرر
+            if (!data.users.some(u => u.username === cleanName)) {
+                data.users.push({ 
+                    username: cleanName, 
+                    password: '123', 
+                    role: 'student', 
+                    fullName: fullName, 
+                    section: sectionCode 
+                });
+                importedCount++;
+            }
+        });
+
+        saveData();
+        renderUsers();
+        studentListTextarea.value = '';
+        showNotification(`تم استيراد ${importedCount} متدرب بنجاح إلى قسم ${sectionCode}.`, 'success');
+    }
+
+    function addUser() {
+        const username = getElement('newUsername').value.trim().toLowerCase().replace(/[\s\/\.]/g, '');
+        const password = getElement('newPassword').value;
+        const fullName = getElement('newFullName').value.trim();
+        const role = getElement('newUserRole').value;
+        const section = getElement('newUserSection').value;
+
+        if (!username || !password || !fullName) {
+            showNotification('الرجاء تعبئة جميع الحقول الأساسية.', 'error');
+            return;
+        }
+        if (data.users.some(u => u.username === username)) {
+            showNotification('اسم المستخدم موجود بالفعل. حاول اختيار اسم آخر.', 'error');
+            return;
+        }
+        if (role === 'student' && !section) {
+            showNotification('يجب اختيار قسم للمتدرب.', 'error');
+            return;
+        }
+
+        data.users.push({ username, password, role, fullName, section: role === 'student' ? section : undefined });
+        saveData();
+        renderUsers();
+        // مسح الحقول بعد الإضافة
+        getElement('newUsername').value = '';
+        getElement('newPassword').value = '123';
+        getElement('newFullName').value = '';
+        showNotification(`تم إضافة المستخدم ${fullName} بنجاح.`, 'success');
+    }
+    
+    function deleteUser(username) {
+        data.users = data.users.filter(u => u.username !== username);
+        saveData();
+        renderUsers();
+        showNotification(`تم حذف المستخدم ${username} بنجاح.`, 'success');
+    }
+
+    function renderUsers() {
+        const userList = getElement('userList');
+        userList.innerHTML = '';
+        
+        data.users.sort((a, b) => (a.role > b.role) ? 1 : -1);
+
+        data.users.forEach(user => {
+            const li = document.createElement('li');
+            const roleText = user.role === 'admin' ? 'مدير' : (user.role === 'teacher' ? 'أستاذ' : `متدرب (${user.section})`);
+            
+            li.innerHTML = `
+                <div>
+                    <strong>${user.fullName}</strong> (${roleText})<br>
+                    <small>@${user.username} | Pass: ${user.password}</small>
+                </div>
+            `;
+            
+            if (user.username !== 'admin') { // لا يمكن حذف المدير الرئيسي
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'حذف';
+                deleteBtn.style.backgroundColor = 'var(--error-color)';
+                deleteBtn.style.padding = '5px 8px';
+                deleteBtn.style.fontSize = '0.7em';
+                deleteBtn.onclick = () => deleteUser(user.username);
+                li.appendChild(deleteBtn);
+            }
+
+            userList.appendChild(li);
+        });
+    }
+
+    // ------------------- وظائف إدارة الأقسام والوحدات -------------------
+    
+    function addSection() { 
+        const name = getElement('newSectionName').value.trim().toUpperCase();
+        if (!name) {
+            showNotification('الرجاء إدخال اسم القسم.', 'error');
+            return;
+        }
+        if (data.sections.includes(name)) {
+            showNotification('القسم موجود بالفعل.', 'error');
+            return;
+        }
+        data.sections.push(name);
+        saveData();
+        renderSections();
+        updateSelects();
+        getElement('newSectionName').value = '';
+        showNotification('تم إضافة القسم بنجاح.', 'success');
+    }
+    function deleteSection(name) { 
+        if (data.timetables.some(t => t.section === name)) {
+            showNotification('لا يمكن حذف القسم، لا يزال مرتبطاً بجداول حصص.', 'error');
+            return;
+        }
+        data.sections = data.sections.filter(s => s !== name);
+        saveData();
+        renderSections();
+        updateSelects();
+        showNotification('تم حذف القسم بنجاح.', 'success');
+    }
+    function renderSections() { 
+        const list = getElement('sectionList');
+        list.innerHTML = '';
+        data.sections.forEach(section => {
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <span>${section}</span>
+                <button onclick="deleteSection('${section}')" style="background-color: var(--error-color); padding: 5px 8px; font-size: 0.7em;">حذف</button>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    function addModule() { 
+        const name = getElement('newModuleName').value.trim();
+        if (!name) {
+            showNotification('الرجاء إدخال اسم الوحدة.', 'error');
+            return;
+        }
+        if (data.modules.includes(name)) {
+            showNotification('الوحدة موجودة بالفعل.', 'error');
+            return;
+        }
+        data.modules.push(name);
+        saveData();
+        renderModules();
+        updateSelects();
+        getElement('newModuleName').value = '';
+        showNotification('تم إضافة الوحدة بنجاح. (ملاحظة: تفاصيل MHT وCoef ستكون غير محددة حتى يتم تحديثها يدوياً)', 'warning');
+    }
+    function deleteModule(name) { 
+        if (data.timetables.some(t => t.module === name)) {
+            showNotification('لا يمكن حذف الوحدة، لا تزال مرتبطة بجداول حصص.', 'error');
+            return;
+        }
+        data.modules = data.modules.filter(m => m !== name);
+        saveData();
+        renderModules();
+        updateSelects();
+        showNotification('تم حذف الوحدة بنجاح.', 'success');
+    }
+    function renderModules() { 
+        const list = getElement('moduleList');
+        list.innerHTML = '';
+        data.modules.forEach(moduleName => {
+            const details = getModuleDetails(moduleName);
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <div>
+                    <strong>${moduleName}</strong>
+                    <small>(MHT: ${details.mht} | Coef: ${details.coef} | EFM: ${details.efm ? 'نعم' : 'لا'})</small>
+                </div>
+                <button onclick="deleteModule('${moduleName}')" style="background-color: var(--error-color); padding: 5px 8px; font-size: 0.7em;">حذف</button>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    // ------------------- وظائف إدارة الجداول -------------------
+
+    function bulkDeleteTimetable() {
+        if (confirm('هل أنت متأكد من حذف جميع حصص جداول الزمن؟ هذا الإجراء لا يمكن التراجع عنه.')) {
+            data.timetables = [];
+            saveData();
+            renderTimetable();
+            renderAdminAnalysis(); // تحديث التحليل بعد الحذف
+            showNotification('تم حذف جميع جداول الحصص بنجاح.', 'success');
+            if (currentUser && currentUser.role === 'teacher') renderTeacherDashboard(currentUser);
+            if (currentUser && currentUser.role === 'student') renderStudentDashboard(currentUser);
+        }
+    }
+
+
+    function addTimetableEntry() { 
+        const section = getElement('timetableSection').value;
+        const module = getElement('timetableModule').value;
+        const teacher = getElement('timetableTeacher').value;
+        const day = getElement('timetableDay').value;
+        const session = getElement('timetableSession').value;
+        const room = getElement('timetableRoom').value; // تم الحصول على القاعة من القائمة المنسدلة
+
+        if (!section || !module || !teacher || !day || !session || !room) {
+            showNotification('الرجاء تعبئة جميع الحقول.', 'error');
+            return;
+        }
+
+        // **التحقق من تضارب القاعة (جديد)**
+        const roomConflict = data.timetables.some(entry =>
+            entry.day === day &&
+            entry.session === session &&
+            entry.room === room
+        );
+        if (roomConflict) {
+            showNotification(`تعارض: القاعة ${room} محجوزة بالفعل في هذا الوقت (${day} - الحصة ${session}).`, 'error');
+            return;
+        }
+
+        // التحقق من تضارب القسم (القسم لا يمكن أن يكون له حصتان في نفس الوقت)
+        const conflict = data.timetables.some(entry => 
+            entry.day === day && 
+            entry.session === session && 
+            entry.section === section
+        );
+
+        if (conflict) {
+            showNotification(`تعارض: القسم ${section} لديه بالفعل حصة في هذا الوقت.`, 'error');
+            return;
+        }
+
+        // التحقق من تضارب الأستاذ (الأستاذ لا يمكن أن يكون لديه حصتان في نفس الوقت)
+        const teacherConflict = data.timetables.some(entry => 
+            entry.day === day && 
+            entry.session === session && 
+            entry.teacher === teacher
+        );
+
+        if (teacherConflict) {
+            showNotification(`تعارض: الأستاذ ${teacher} لديه بالفعل حصة في هذا الوقت.`, 'error');
+            return;
+        }
+
+        // إضافة الإدخال الجديد
+        data.timetables.push({ section, module, teacher, day, session, room });
+        saveData();
+        renderTimetable();
+        renderAdminAnalysis(); // تحديث التحليل بعد الإضافة
+        if (currentUser && currentUser.role === 'teacher' && currentUser.fullName === teacher) {
+             renderTeacherDashboard(currentUser); 
+        }
+        if (currentUser && currentUser.role === 'student' && currentUser.section === section) {
+             renderStudentDashboard(currentUser); 
+        }
+        showNotification('تم إضافة الحصة بنجاح.', 'success');
+    }
+
+    function deleteTimetableEntry(entryToDelete) { 
+        // يجب أن نجد طريقة فريدة لتحديد الإدخال المراد حذفه
+        data.timetables = data.timetables.filter(entry => 
+            !(entry.day === entryToDelete.day && 
+              entry.session == entryToDelete.session && 
+              entry.section === entryToDelete.section &&
+              entry.module === entryToDelete.module &&
+              entry.teacher === entryToDelete.teacher)
+        );
+        saveData();
+        renderTimetable();
+        renderAdminAnalysis(); // تحديث التحليل بعد الحذف
+        showNotification('تم حذف الحصة بنجاح.', 'success');
+    }
+
+    function renderTimetable() { 
+        const fullTimetableBody = getElement('fullTimetableBody');
+        fullTimetableBody.innerHTML = '';
+        
+        daysOfWeek.forEach(day => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${day}</td>`;
+            
+            for (let i = 1; i <= 4; i++) {
+                const td = document.createElement('td');
+                const sessions = data.timetables.filter(entry => entry.day === day && entry.session == i);
+
+                if (sessions.length > 0) {
+                    sessions.forEach(session => {
+                        const details = getModuleDetails(session.module);
+                        const div = document.createElement('div');
+                        div.className = 'timetable-cell-content';
+                        div.innerHTML = `
+                            <p class="module-name">${session.module}</p>
+                            <p class="details">القسم: ${session.section}</p>
+                            <p class="details">الأستاذ: ${session.teacher}</p>
+                            <p class="details">القاعة: ${session.room}</p>
+                            <div class="module-stats">
+                                MHT: ${details.mht} | Coef: ${details.coef}
+                            </div>
+                            ${details.efm ? `<div class="efm-indicator">🚨 EFM</div>` : ''}
+                        `;
+                        
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.textContent = 'حذف';
+                        deleteBtn.style.backgroundColor = 'var(--error-color)';
+                        deleteBtn.style.padding = '5px 8px';
+                        deleteBtn.style.fontSize = '0.7em';
+                        deleteBtn.style.marginTop = '5px';
+                        deleteBtn.onclick = () => deleteTimetableEntry(session);
+                        div.appendChild(deleteBtn);
+
+                        td.appendChild(div);
+                    });
+                }
+                tr.appendChild(td);
+            }
+            fullTimetableBody.appendChild(tr);
+        });
+    }
+
+    // ------------------- وظائف تحليل الجداول (جديد) -------------------
+
+    function renderAdminAnalysis() {
+        renderTeacherHours();
+        renderRoomUsage();
+    }
+
+    function renderTeacherHours() {
+        const teacherHoursList = getElement('teacherHoursList');
+        teacherHoursList.innerHTML = '';
+        
+        // 1. Calculate total sessions and hours for each teacher
+        const teacherStats = data.timetables.reduce((acc, entry) => {
+            const teacher = entry.teacher;
+            const duration = SESSION_DURATIONS[entry.session] || 0; // Duration in minutes
+            
+            if (!acc[teacher]) {
+                acc[teacher] = { sessions: 0, totalDurationMin: 0 };
+            }
+            acc[teacher].sessions += 1;
+            acc[teacher].totalDurationMin += duration;
+            return acc;
+        }, {});
+        
+        // 2. Convert minutes to hours and render
+        const sortedTeachers = Object.keys(teacherStats).sort();
+
+        if (sortedTeachers.length === 0) {
+            teacherHoursList.innerHTML = '<li class="announcement-card" style="border-right-color: var(--warning-color);">لا توجد حصص مُعينة بعد لحساب الإحصائيات.</li>';
+            return;
+        }
+
+        sortedTeachers.forEach(teacher => {
+            const stats = teacherStats[teacher];
+            const totalHours = (stats.totalDurationMin / 60).toFixed(2); // Convert to hours
+            
+            const li = document.createElement('li');
+            li.className = 'announcement-card';
+            li.innerHTML = `
+                <div>
+                    <strong>${teacher}</strong>
+                    <br>
+                    <small>إجمالي الحصص: ${stats.sessions}</small>
+                    <span style="float: left; font-weight: bold; color: var(--primary-color);">
+                        الساعات الأسبوعية: ${totalHours} ساعة
+                    </span>
+                </div>
+            `;
+            teacherHoursList.appendChild(li);
+        });
+    }
+
+    function renderRoomUsage() {
+        const roomUsageList = getElement('roomUsageList');
+        roomUsageList.innerHTML = '';
+
+        const roomStats = data.timetables.reduce((acc, entry) => {
+            const room = entry.room;
+            const duration = SESSION_DURATIONS[entry.session] || 0;
+            if (!acc[room]) {
+                acc[room] = { sessions: 0, totalDurationMin: 0 };
+            }
+            acc[room].sessions += 1;
+            acc[room].totalDurationMin += duration;
+            return acc;
+        }, {});
+        
+        const sortedRooms = Object.keys(roomStats).sort();
+        
+        if (sortedRooms.length === 0) {
+            roomUsageList.innerHTML = '<li class="announcement-card" style="border-right-color: var(--warning-color);">لا توجد حصص مُعينة بعد لحساب الإحصائيات.</li>';
+            return;
+        }
+
+        sortedRooms.forEach(room => {
+            const stats = roomStats[room];
+            const totalHours = (stats.totalDurationMin / 60).toFixed(2);
+            
+            const li = document.createElement('li');
+            li.className = 'announcement-card';
+            li.innerHTML = `
+                <div>
+                    <strong>القاعة: ${room}</strong>
+                    <br>
+                    <small>عدد الحجوزات: ${stats.sessions}</small>
+                    <span style="float: left; font-weight: bold; color: var(--accent-color);">
+                        إجمالي ساعات الاستخدام: ${totalHours} ساعة
+                    </span>
+                </div>
+            `;
+            roomUsageList.appendChild(li);
+        });
+    }
+
+    // ------------------- لوحات تحكم المستخدمين -------------------
+
+    function renderTeacherDashboard(user) {
+        displayUserAnnouncements('teacherAnnouncementsArea', user);
+        const teacherTimetableBody = getElement('teacherTimetableBody');
+        teacherTimetableBody.innerHTML = '';
+        
+        daysOfWeek.forEach(day => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${day}</td>`;
+            
+            for (let i = 1; i <= 4; i++) {
+                const td = document.createElement('td');
+                const sessions = data.timetables.filter(entry => entry.teacher === user.fullName && entry.day === day && entry.session == i);
+
+                if (sessions.length > 0) {
+                    sessions.forEach(session => {
+                        const details = getModuleDetails(session.module);
+                        const div = document.createElement('div');
+                        div.className = 'timetable-cell-content';
+                        
+                        div.innerHTML = `
+                            <p class="module-name">${session.module}</p>
+                            <p class="details">القسم: ${session.section}</p>
+                            <p class="details">القاعة: ${session.room}</p>
+                            <div class="module-stats">
+                                MHT: ${details.mht} | Coef: ${details.coef}
+                            </div>
+                            ${details.efm ? `<div class="efm-indicator">🚨 EFM</div>` : ''}
+                        `;
+                        td.appendChild(div);
+                    });
+                }
+                tr.appendChild(td);
+            }
+            teacherTimetableBody.appendChild(tr);
+        });
+    }
+
+    function renderStudentDashboard(user) {
+        displayUserAnnouncements('studentAnnouncementsArea', user);
+        const studentTimetableBody = getElement('studentTimetableBody');
+        studentTimetableBody.innerHTML = '';
+        
+        daysOfWeek.forEach(day => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${day}</td>`;
+            
+            for (let i = 1; i <= 4; i++) {
+                const td = document.createElement('td');
+                const sessions = data.timetables.filter(entry => entry.section === user.section && entry.day === day && entry.session == i);
+
+                if (sessions.length > 0) {
+                    sessions.forEach(session => {
+                        const details = getModuleDetails(session.module);
+                        const div = document.createElement('div');
+                        div.className = 'timetable-cell-content';
+                        
+                        div.innerHTML = `
+                            <p class="module-name">${session.module}</p>
+                            <p class="details">الأستاذ: ${session.teacher}</p>
+                            <p class="details">القاعة: ${session.room}</p>
+                            <div class="module-stats">
+                                MHT: ${details.mht} | Coef: ${details.coef}
+                            </div>
+                            ${details.efm ? `<div class="efm-indicator">🚨 EFM</div>` : ''}
+                        `;
+                        td.appendChild(div);
+                    });
+                }
+                tr.appendChild(td);
+            }
+            studentTimetableBody.appendChild(tr);
+        });
+    }
+
+    // ------------------- وظائف الإعلانات والقوائم المنسدلة -------------------
+
+    function addAnnouncement() { 
+        const title = getElement('announcementTitle').value.trim();
+        const body = getElement('announcementBody').value.trim();
+        const target = getElement('announcementTarget').value;
+
+        if (!title || !body) {
+            showNotification('الرجاء تعبئة العنوان والنص.', 'error');
+            return;
+        }
+
+        data.announcements.unshift({ title, body, target, date: new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'numeric', day: 'numeric' }) });
+        saveData();
+        renderAdminAnnouncements();
+        getElement('announcementTitle').value = '';
+        getElement('announcementBody').value = '';
+        getElement('announcementTarget').value = 'all';
+        showNotification('تم نشر الإعلان بنجاح.', 'success');
+    }
+    
+    function deleteAnnouncement(index) { 
+        data.announcements.splice(index, 1);
+        saveData();
+        renderAdminAnnouncements();
+        showNotification('تم حذف الإعلان بنجاح.', 'success');
+    }
+
+    function renderAdminAnnouncements() { 
+        const list = getElement('announcementList');
+        list.innerHTML = '';
+        data.announcements.forEach((announcement, index) => {
+            const li = document.createElement('li');
+            const targetText = announcement.target === 'all' ? 'الكل' : (announcement.target.startsWith('section:') ? `القسم: ${announcement.target.split(':')[1]}` : `الأستاذ: ${announcement.target.split(':')[1]}`);
+            
+            li.innerHTML = `
+                <div>
+                    <strong>${announcement.title}</strong>
+                    <br><small>المستهدف: ${targetText} | بتاريخ: ${announcement.date}</small>
+                </div>
+            `;
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'حذف';
+            deleteBtn.style.backgroundColor = 'var(--error-color)';
+            deleteBtn.style.padding = '5px 8px';
+            deleteBtn.style.fontSize = '0.7em';
+            deleteBtn.onclick = () => deleteAnnouncement(index);
+            li.appendChild(deleteBtn);
+
+            list.appendChild(li);
+        });
+    }
+
+    function displayUserAnnouncements(targetElementId, user) {
+        const area = getElement(targetElementId);
+        area.innerHTML = '';
+        
+        const relevantAnnouncements = data.announcements.filter(a => {
+            const target = a.target;
+            if (target === 'all') return true;
+            if (user.role === 'student' && target === `section:${user.section}`) return true;
+            if (user.role === 'teacher' && target === `teacher:${user.fullName}`) return true;
+            return false;
+        }).slice(0, 5); // عرض آخر 5 إعلانات فقط
+
+        if (relevantAnnouncements.length > 0) {
+            const ul = document.createElement('ul');
+            ul.className = 'announcement-list';
+            area.innerHTML = '<h3>الإعلانات الهامة</h3>';
+            
+            relevantAnnouncements.forEach(a => {
+                const li = document.createElement('li');
+                li.className = 'announcement-card';
+                li.innerHTML = `
+                    <h4>${a.title}</h4>
+                    <p style="font-size: 0.9em;">${a.body}</p>
+                    <small style="color: #999;">تاريخ النشر: ${a.date}</small>
+                `;
+                area.appendChild(li);
+            });
+        }
+    }
+    
+    // دالة لتحديث جميع القوائم المنسدلة
+    function updateSelects() {
+        populateUserSectionSelect();
+        populateTimetableSelects();
+        populateTimetableRoomSelect(); // جديد
+        populateAnnouncementTargetSelect();
+        populateImportSectionSelect(); // تحديث قائمة استيراد المتدربين
+    }
+
+    function populateImportSectionSelect() {
+        const select = getElement('importSection');
+        select.innerHTML = '<option value="">اختر قسم</option>';
+        data.sections.forEach(s => {
+            select.innerHTML += `<option value="${s}">${s}</option>`;
+        });
+    }
+
+    function populateUserSectionSelect() {
+        const select = getElement('newUserSection');
+        select.innerHTML = ''; // لا يوجد اختيار فارغ هنا لفرض الاختيار
+        data.sections.forEach(s => {
+            select.innerHTML += `<option value="${s}">${s}</option>`;
+        });
+        
+        // إظهار/إخفاء قائمة القسم حسب الدور
+        getElement('newUserRole').onchange = function() {
+            if (this.value === 'student') {
+                getElement('newUserSectionGroup').style.display = 'flex';
+            } else {
+                getElement('newUserSectionGroup').style.display = 'none';
+            }
+        };
+    }
+
+    function populateTimetableRoomSelect() {
+        const select = getElement('timetableRoom');
+        select.innerHTML = '<option value="">- اختر قاعة -</option>';
+        ROOMS.forEach(r => {
+            select.innerHTML += `<option value="${r}">${r}</option>`;
+        });
+    }
+
+    function populateTimetableSelects() {
+        const sectionSelect = getElement('timetableSection');
+        const moduleSelect = getElement('timetableModule');
+        const teacherSelect = getElement('timetableTeacher');
+
+        [sectionSelect, moduleSelect, teacherSelect].forEach(select => select.innerHTML = '<option value="">- اختر -</option>');
+
+        data.sections.forEach(s => {
+            sectionSelect.innerHTML += `<option value="${s}">${s}</option>`;
+        });
+        data.modules.forEach(m => {
+            moduleSelect.innerHTML += `<option value="${m}">${m}</option>`;
+        });
+        data.users.filter(u => u.role === 'teacher').forEach(t => {
+            teacherSelect.innerHTML += `<option value="${t.fullName}">${t.fullName}</option>`;
+        });
+    }
+
+    function populateAnnouncementTargetSelect() {
+        const select = getElement('announcementTarget');
+        // إزالة خيارات الأقسام والأساتذة القديمة
+        select.querySelectorAll('optgroup').forEach(group => group.remove());
+
+        const sectionGroup = document.createElement('optgroup');
+        sectionGroup.label = 'الأقسام';
+        data.sections.forEach(s => {
+            sectionGroup.innerHTML += `<option value="section:${s}">${s}</option>`;
+        });
+        select.appendChild(sectionGroup);
+
+        const teacherGroup = document.createElement('optgroup');
+        teacherGroup.label = 'الأساتذة';
+        data.users.filter(u => u.role === 'teacher').forEach(t => {
+            teacherGroup.innerHTML += `<option value="teacher:${t.fullName}">${t.fullName}</option>`;
+        });
+        select.appendChild(teacherGroup);
+    }
+    
+    // ------------------- وظائف تصدير PDF -------------------
+
+    function generatePdf(elementId, title, fileName) { 
+        const input = document.getElementById(elementId);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('l', 'mm', 'a4'); 
+
+        const headerDiv = document.createElement('div');
+        headerDiv.style.padding = '15px';
+        headerDiv.style.textAlign = 'right';
+        headerDiv.style.fontFamily = 'Cairo, sans-serif';
+        headerDiv.style.borderBottom = '1px solid #ccc';
+        headerDiv.innerHTML = `
+            ${getElement('ofppt-logo').outerHTML.replace('style="height: 60px; margin-bottom: 10px;"', 'style="height: 40px; margin-bottom: 5px;"')}
+            <div style="font-size: 8pt; color: #555;">مكتب التكوين المهني وإنعاش الشغل | Office de la Formation Professionnelle et de la Promotion du Travail</div>
+            <div style="font-size: 14pt; font-weight: bold; margin-bottom: 5px; color: #007a8f">${INSTITUTE_NAME}</div>
+            <div style="font-size: 12pt; font-weight: bold; margin-bottom: 10px;">${title}</div>
+            <div style="font-size: 8pt; color: #666;">
+                التاريخ: ${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}
+                | الأسبوع: ${getCurrentWeekNumber()}
+            </div>
+        `;
+
+        const tempContainer = document.createElement('div');
+        tempContainer.appendChild(headerDiv);
+        tempContainer.appendChild(input.cloneNode(true)); 
+        tempContainer.style.width = '297mm';
+        tempContainer.style.backgroundColor = 'white'; 
+        tempContainer.style.direction = 'rtl';
+        tempContainer.style.position = 'absolute';
+        tempContainer.style.top = '-9999px'; 
+        document.body.appendChild(tempContainer); 
+        
+        html2canvas(tempContainer, { 
+            scale: 2, 
+            logging: false, 
+            useCORS: true,
+            windowWidth: 1200
+        }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const imgWidth = 280; 
+            const pageHeight = 210; 
+            const imgHeight = canvas.height * imgWidth / canvas.width;
+            let heightLeft = imgHeight;
+            let position = 10; 
+
+            pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+            heightLeft -= (pageHeight - position); 
+
+            while (heightLeft > 0) {
+                position = 10; 
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight, null, null, null, imgHeight - heightLeft - (pageHeight - position));
+                heightLeft -= (pageHeight - position);
+            }
+
+            pdf.save(fileName);
+            tempContainer.remove(); 
+            showNotification('تم تصدير الجدول إلى PDF بنجاح.', 'success');
+        }).catch(error => {
+            console.error('PDF Generation Error:', error);
+            tempContainer.remove(); 
+            showNotification('فشل في تصدير الجدول إلى PDF. قد تكون هناك مشكلة في التنسيق.', 'error');
+        });
+    }
+
+    function exportTeacherTimetableToPdf() {
+        const teacherName = getElement('teacherName').textContent;
+        generatePdf('teacherTimetableContent', `جدول حصص الأستاذ: ${teacherName}`, `جدول_حصص_${teacherName}.pdf`);
+    }
+
+    function exportStudentTimetableToPdf() {
+        const studentSection = getElement('studentSection').textContent;
+        generatePdf('studentTimetableContent', `جدول حصص القسم: ${studentSection}`, `جدول_حصص_${studentSection}.pdf`);
+    }
+
+    // Initial setup
+    renderSections();
+    renderModules();
+    renderUsers();
+    renderTimetable();
+    updateSelects(); 
+
+</script>
+
+</body>
+</html>
